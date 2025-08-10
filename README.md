@@ -13,3 +13,9 @@ This repository is driven by the `BLUEPRINT` file.
 
 ## Notes
 - Tasks and verification steps are tracked in `BLUEPRINT`.
+
+## Documentation
+See the new docs in `docs/`:
+- Backend APIs: `docs/backend/apis.md`
+- WebSocket: `docs/backend/websocket.md`
+- UI: `docs/ui/components.md`, `docs/ui/tokens.md`, `docs/ui/motion.md`
