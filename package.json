@@ -1,0 +1,21 @@
+{
+  "name": "blueprint_expenseapp",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@9.6.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "bootstrap": "pnpm -w -s install",
+    "dev": "echo \"Define per-app dev scripts later\"",
+    "build": "echo \"Define per-app build scripts later\"",
+    "test": "echo \"No tests yet\"",
+    "lint": "eslint --no-error-on-unmatched-pattern \"**/*.{js,ts,tsx,cjs,mjs}\"",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "eslint": "^8.57.0",
+    "prettier": "^3.3.3"
+  }
+}
