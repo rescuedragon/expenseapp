@@ -1,0 +1,3 @@
+#!/bin/sh
+# minimal, avoids deprecated shim and works without pnpm on PATH
+npx --yes lint-staged

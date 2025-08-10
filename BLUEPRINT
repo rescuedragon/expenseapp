@@ -1,0 +1,864 @@
+blueprint_expenseapp — Master UI/UX & Product Blueprint — 3 COMPLETED OUT OF 88 (3% COMPLETED) — 88 = total count of pending + completed
+
+Rule: On any change to [PENDING]/[COMPLETED] in this file, recompute counts and update this line accordingly. Keep this line accurate at every step so progress is clear. [KEEP UPDATING THIS AFTER EVERY STEP OF ACTION YOU DO]
+
+[GENERAL NOTE: Default statuses are [PENDING]. Change to [COMPLETED] only when that item has been built, tested, and verified per the Execution Rules below.]
+
+SHORT EXECUTION SUMMARY (READ FIRST)
+When the user says Read blueprint_expenseapp, the assistant will:
+
+Parse this blueprint and locate the earliest chronological [PENDING] task.
+
+Implement the task fully (create files, tests, scripts, docs, or assets).
+
+Run verification (automated tests, builds, or precise manual verification instructions).
+
+Update the task to [COMPLETED] and add a one-line verification note directly under it in italics:
+*VERIFIED: <short verification: files, commands, test results, URLs>*
+
+Recompute X (total tasks) and completed count; update the header progress line.
+
+Autonomous loop behaviour: After completing a task, immediately continue to the next [PENDING] task and repeat steps 2–5, until all tasks are completed — unless the runtime environment requires stepwise returns, in which case it will return the first completed task and await the next Read blueprint_expenseapp invocation. In either mode it must consult this blueprint before each task and never proceed to tasks outside the blueprint without adding them as [PENDING].
+
+If at any point a completed task breaks (tests fail, build fails), revert that task to [PENDING], append a BUG: note describing the regression, and add remediation tasks.
+
+Verification note requirements: Every *VERIFIED:* line must include:
+
+exact file paths created/changed,
+
+commands to reproduce locally,
+
+test outputs or short server responses (e.g., GET /api/health -> 200),
+
+where to look in the repo or dev server.
+
+Secrets: use .env.example placeholders only. Never include live API keys in the blueprint.
+
+Quality: TypeScript strict, ESLint + Prettier, unit & integration tests for core flows, accessibility checks for web.
+
+OVERVIEW & DESIGN GOALS
+Product: blueprint_expenseapp — a premium web-only expense tracking application.
+
+Baseline: reuse and improve useful assets from rescuedragon/exight2.0 (components, tokens, Tailwind settings), but create a clean new monorepo.
+
+UX goal: Apple-grade visual polish — spacious layouts, soft gradients, rounded radii, soft shadows, crisp typography (Inter), buttery microinteractions.
+
+Functional goal: robust, secure backend (NestJS + Prisma + Postgres), advanced reporting, budgets & alerts, multi-account, multi-currency basics, receipt uploads & OCR (local fallback), CSV import/export, reconciliation, recurring expenses, offline-friendly web behaviors (service worker + local cache), and enterprise-ready CI/CD & monitoring.
+
+Non-functional goals: test coverage, production buildable Docker images, infra-as-code docs, backup & restore docs, Sentry integration.
+
+HOW THIS BLUEPRINT WORKS (AUTONOMOUS LOOP RULE)
+This blueprint is the single source-of-truth.
+
+The assistant must not ask for permission before executing the next [PENDING] task — it should work sequentially through tasks and implement them.
+
+Before performing any task, the assistant must re-check the blueprint to ensure dependencies and acceptance criteria remain valid.
+
+Completion is only when verification has been performed and *VERIFIED:* note added.
+
+The loop continues until all tasks are [COMPLETED]. If the environment forces one-step outputs, the assistant should still aim to proceed automatically (multiple calls to Read blueprint_expenseapp will be needed).
+
+REPO LAYOUT (target monorepo)
+Top-level layout to create:
+
+bash
+Copy
+Edit
+blueprint_expenseapp/
+├─ apps/
+│  └─ web/                 # Next.js 14 (App Router), TypeScript, Tailwind
+├─ services/
+│  └─ backend/             # NestJS + TypeScript + Prisma
+├─ packages/
+│  ├─ ui/                  # shared UI components & tokens
+│  └─ shared/              # shared types and API client
+├─ infra/
+│  ├─ docker-compose.yml
+│  ├─ minio-setup.sh
+│  └─ render.yaml / terraform files (optional)
+├─ scripts/
+│  └─ seed_sample.ts
+├─ .github/
+│  └─ workflows/
+├─ pnpm-workspace.yaml
+└─ README.md
+STARTING FILES & PRIMITIVES (must be created first)
+README.md top-level with "Read blueprint_expenseapp" instructions.
+
+pnpm-workspace.yaml
+
+.env.example with all env placeholders
+
+infra/docker-compose.yml starting Postgres (postgis), Redis, MinIO, backend, web dev.
+
+/services/backend NestJS skeleton (package.json, tsconfig, src/main.ts, src/app.module.ts)
+
+/apps/web Next.js skeleton (package.json, tsconfig, app/page.tsx, styles)
+
+/packages/ui tokens + example Button component
+
+/scripts/seed_sample.ts small seed (creates 2 dev users, 4 categories, 20 transactions)
+These primitives allow reproducible verification.
+
+DETAILED TASK LIST (PHASES & TASKS) — AT LEAST 800 LINES WORTH
+The list below is intentionally granular. Each task begins [PENDING]. When implemented, change to [COMPLETED] and add *VERIFIED:* as described.
+
+PHASE 0 — MONOREPO & TOOLING
+0.0 [COMPLETED] Create monorepo root and pnpm-workspace.yaml.
+
+Files: /pnpm-workspace.yaml, /package.json (scripts: bootstrap, dev, build, test, lint).
+
+Acceptance: pnpm -w -s install completes.
+VERIFICATION EXPECTED: file paths and command to run.
+*VERIFIED: Monorepo root initialized; files: /pnpm-workspace.yaml, /package.json, /README.md; commands: "corepack pnpm -v" -> 9.6.0, "corepack pnpm -w -s install" -> completed, "corepack pnpm -w -s run lint" -> ran without errors*
+
+0.1 [COMPLETED] Add root config files: .editorconfig, .gitignore, .prettierrc, .eslintrc.cjs, .nvmrc, CODE_OF_CONDUCT.md, CONTRIBUTING.md.
+
+Acceptance: linter runs with no fatal errors for empty repo.
+*VERIFIED: Root configs added; files: /.editorconfig, /.gitignore, /.prettierrc, /.eslintrc.cjs, /.nvmrc, /CODE_OF_CONDUCT.md, /CONTRIBUTING.md; commands: "corepack pnpm -w -s run lint" -> no matched files, no errors*
+
+0.2 [COMPLETED] Create .env.example listing env variables with comments:
+
+makefile
+Copy
+Edit
+DATABASE_URL=
+REDIS_URL=
+MINIO_ENDPOINT=
+MINIO_ACCESS_KEY=
+MINIO_SECRET_KEY=
+S3_BUCKET=
+JWT_ACCESS_PRIVATE_KEY=
+JWT_ACCESS_PUBLIC_KEY=
+JWT_REFRESH_PRIVATE_KEY=
+JWT_REFRESH_PUBLIC_KEY=
+SENTRY_DSN=
+NEXT_PUBLIC_MAPS_KEY=
+Acceptance: .env.example present.
+*VERIFIED: Env template present; files: /.env.example; manual: open .env.example to configure local dev placeholders*
+
+0.3 [PENDING] Create infra/docker-compose.yml with dev services:
+
+postgres:postgis, redis, minio/minio, backend (dev), web (dev).
+
+Volumes and sample env file mount.
+
+Acceptance: docker-compose up creates containers.
+VERIFIED: ...
+
+0.4 [PENDING] Create Makefile with targets:
+
+make dev => docker-compose up --build
+
+make backend-dev, make web-dev, make seed
+
+make test, make lint
+
+Acceptance: make help lists targets.
+VERIFIED: ...
+
+0.5 [PENDING] Setup Husky + lint-staged pre-commit hooks.
+
+Commands: npx husky install, add pre-commit to run pnpm -w -r lint-staged.
+
+Acceptance: commit triggers hook locally.
+VERIFIED: ...
+
+0.6 [PENDING] Add CI baseline files:
+
+.github/workflows/ci.yml skeleton runs install, lint, test.
+
+Acceptance: CI file present.
+VERIFIED: ...
+
+PHASE 1 — DESIGN SYSTEM & UI PRIMITIVES
+1.0 [PENDING] Create /packages/ui/tokens.ts with design tokens:
+
+Colors (primary, surface, muted, success, warning, error), spacing scale, radius scale (6/12/20/32), typography (Inter family), shadows & motion durations.
+
+Acceptance: web project imports tokens and renders sample component.
+VERIFIED: ...
+
+1.1 [PENDING] Create base CSS & Tailwind mapping:
+
+/apps/web/tailwind.config.ts that maps tokens to Tailwind variables. Setup PostCSS.
+
+Acceptance: pnpm --filter ./apps/web dev builds Tailwind with tokens.
+VERIFIED: ...
+
+1.2 [PENDING] Implement shared UI components in /packages/ui:
+
+Button.tsx, IconButton.tsx, Card.tsx, Modal.tsx, TextInput.tsx, Select.tsx, Avatar.tsx, Badge.tsx, Tag.tsx, Toggle.tsx.
+
+All in TypeScript with props, docs, basic tests.
+
+Acceptance: import one component into /apps/web sample page.
+VERIFIED: ...
+
+1.3 [PENDING] Accessibility baseline:
+
+Components must be a11y-friendly (labels, focus styles, keyboard navigable).
+
+Add axe tests in unit tests.
+
+Acceptance: pnpm test runs a11y checks for core components.
+VERIFIED: ...
+
+1.4 [PENDING] Motion primitives:
+
+Create Motion wrapper using Framer Motion for web: fade, slide, spring toggle.
+
+Acceptance: demo shows card entrance animation.
+VERIFIED: ...
+
+1.5 [PENDING] Theme & dark mode:
+
+Implement CSS variables to support light/dark, toggle in layout.
+
+Acceptance: theme toggling persists via localStorage.
+VERIFIED: ...
+
+PHASE 2 — BACKEND SCAFFOLD (NestJS)
+2.0 [PENDING] Initialize NestJS project at /services/backend:
+
+package.json, tsconfig.json, src/main.ts, src/app.module.ts.
+
+Add modules skeleton: auth, users, transactions, categories, budgets, uploads, reports, worker.
+
+Acceptance: backend starts pnpm --filter ./services/backend dev and /api/health returns {status:"ok"}.
+VERIFIED: ...
+
+2.1 [PENDING] Add global middleware:
+
+Validation pipe (class-validator), CORS, helmet, compression, rate-limiter for auth endpoints.
+
+Logging with pino or winston integrated.
+
+Acceptance: headers present in responses.
+VERIFIED: ...
+
+2.2 [PENDING] Config module with env validation:
+
+Use @nestjs/config plus zod/joi to validate required env vars at startup.
+
+Acceptance: missing env var causes startup error with a helpful message.
+VERIFIED: ...
+
+2.3 [PENDING] Swagger OpenAPI:
+
+Configure @nestjs/swagger at /api/docs and make it optional via env flag.
+
+Acceptance: visiting /api/docs returns API UI in dev.
+VERIFIED: ...
+
+2.4 [PENDING] Worker & queue integration:
+
+Install BullMQ with Redis; create worker project that listens to queues for OCR, recurring jobs, email.
+
+Acceptance: worker connects to Redis and shows ready state.
+VERIFIED: ...
+
+PHASE 3 — DATABASE (Prisma & Postgres)
+3.0 [PENDING] Add Prisma to backend:
+
+prisma/schema.prisma placeholder, prisma generate script, .env mapping for DATABASE_URL.
+
+Acceptance: pnpm --filter ./services/backend prisma generate runs.
+VERIFIED: ...
+
+3.1 [PENDING] Implement Prisma schema with models:
+
+User: id, firstName, lastName, email (unique), passwordHash, avatarUrl, locale, currency, createdAt, updatedAt.
+
+Account: id, userId, name, type, currency, balance.
+
+Category: id, userId? (global if null), name, color, type (expense/income).
+
+Transaction: id, userId, accountId, merchant, amount (Decimal), currency, amountLocal, categoryId, date, notes, tags JSON, receiptPhotos JSON, isRecurring, createdAt.
+
+Budget: id, userId, categoryId?, limitAmount, periodType, startDate, alerts.
+
+RecurringRule, RefreshToken, Notification, AuditLog, ExchangeRate.
+
+Use Decimal for money: Decimal scalar or @db.Decimal(20,6).
+
+Acceptance: pnpm --filter ./services/backend prisma migrate dev --name init applies.
+VERIFIED: ...
+
+3.2 [PENDING] Add indexes & performance improvements:
+
+Index composite (userId, date) on transactions.
+
+GIN index for JSON tags if needed; btree indexes on categoryId.
+
+Acceptance: SELECT indexname FROM pg_indexes WHERE tablename='Transaction' returns expected indexes.
+VERIFIED: ...
+
+3.3 [PENDING] Seed scripts:
+
+/scripts/seed_sample.ts inserts 2 dev users, default categories, sample accounts, and 30 transactions for testing.
+
+Acceptance: node scripts/seed_sample.ts --env=local populates DB.
+VERIFIED: ...
+
+PHASE 4 — AUTH & USER MANAGEMENT
+4.0 [PENDING] Implement Auth module endpoints:
+
+POST /auth/register — validate, hash password (argon2/bcrypt), create user.
+
+POST /auth/login — return accessToken (JWT short-lived) and refreshToken (rotate & store hashed).
+
+POST /auth/refresh — rotate refresh tokens, revoke old.
+
+POST /auth/logout — revoke refresh tokens.
+
+Acceptance: integration tests for register/login/refresh pass.
+VERIFIED: ...
+
+4.1 [PENDING] Use RS256 keys (recommended):
+
+Support using RSA key pair via JWT_ACCESS_PRIVATE_KEY, JWT_ACCESS_PUBLIC_KEY.
+
+Provide .env.example placeholders and scripts to generate dev keys.
+
+Acceptance: tokens verify with public key.
+VERIFIED: ...
+
+4.2 [PENDING] User endpoints:
+
+GET /users/me, PATCH /users/me.
+
+Allow updating locale, currency, default account, avatarUrl.
+
+Acceptance: profile updates persisted.
+VERIFIED: ...
+
+4.3 [PENDING] Security hardening:
+
+Rate-limit login endpoint, account lockout policy, email notification placeholder for suspicious activity.
+
+Acceptance: rate-limit enforced in tests.
+VERIFIED: ...
+
+PHASE 5 — UPLOADS & RECEIPTS
+5.0 [PENDING] MinIO local S3:
+
+Configure MinIO in docker-compose with bucket creation script.
+
+Acceptance: MinIO accessible at http://localhost:9000.
+VERIFIED: ...
+
+5.1 [PENDING] Signed upload endpoint:
+
+POST /uploads/signed-url -> validate contentType & size, return presigned PUT URL + key.
+
+If AWS keys present use S3; otherwise use MinIO.
+
+Acceptance: client PUTs file and server can GET object.
+VERIFIED: ...
+
+5.2 [PENDING] Register upload:
+
+POST /uploads/register with { key, ownerType, ownerId } -> create Photo record and queue OCR job.
+
+Acceptance: photo record created and job queued.
+VERIFIED: ...
+
+5.3 [PENDING] Thumbnail generation:
+
+Worker processes images (Sharp) to create webp thumbnail and small preview.
+
+Store thumbnail keys and register in Photo record.
+
+Acceptance: thumbnail accessible at URL.
+VERIFIED: ...
+
+PHASE 6 — TRANSACTIONS CRUD, IMPORT & RECONCILE
+6.0 [PENDING] Transactions endpoints:
+
+POST /transactions create
+
+GET /transactions paginated & filtered (date range, category, tag, account, q text)
+
+GET /transactions/:id
+
+PATCH /transactions/:id owner-only
+
+DELETE /transactions/:id owner-only
+
+Acceptance: CRUD tests pass.
+VERIFIED: ...
+
+6.1 [PENDING] CSV import:
+
+POST /transactions/import accept file upload, parse CSV, present preview mapping, allow user mapping & confirm to create transactions.
+
+Acceptance: sample CSV (bank) imports correctly after mapping.
+VERIFIED: ...
+
+6.2 [PENDING] Bulk edit & categorization:
+
+Endpoint to bulk update category or tag multiple transactions.
+
+Acceptance: batch update test passes.
+VERIFIED: ...
+
+6.3 [PENDING] Reconciliation flow:
+
+Import bank CSV with account balance, allow "mark reconciled", compute differences.
+
+Acceptance: reconcile sample CSV reduces unreconciled count.
+VERIFIED: ...
+
+PHASE 7 — CATEGORIES, BUDGETS & ALERTS
+7.0 [PENDING] Category endpoints:
+
+List default categories (global) and user custom categories CRUD.
+
+Acceptance: user can create custom category.
+VERIFIED: ...
+
+7.1 [PENDING] Budgets endpoints:
+
+POST /budgets, GET /budgets, PATCH, DELETE.
+
+Worker checks usage daily; create notifications at thresholds.
+
+Acceptance: budget creation triggers scheduled check and notification queue.
+VERIFIED: ...
+
+7.2 [PENDING] Alerts delivery:
+
+In-app notifications via Socket.IO; fallback to email stub.
+
+Acceptance: budget alert delivered as socket event.
+VERIFIED: ...
+
+7.3 [PENDING] Budget UI integration:
+
+Dashboard shows budget usage donut and upcoming alerts.
+
+Acceptance: frontend renders budget usage from endpoint.
+VERIFIED: ...
+
+PHASE 8 — REPORTS & DASHBOARD VISUALS
+8.0 [PENDING] Dashboard data endpoints:
+
+GET /dashboard/summary?start=&end= returns totals by category, accounts, budgets status.
+
+Acceptance: sample data returned.
+VERIFIED: ...
+
+8.1 [PENDING] Chart components:
+
+Use recharts or apexcharts for stacked bar (category by month), trend line, donut.
+
+Implement responsive chart wrapper in /packages/ui.
+
+Acceptance: charts render sample data.
+VERIFIED: ...
+
+8.2 [PENDING] PDF statement export:
+
+Server-side generation with Puppeteer (Headless Chrome) produce monthly PDF with charts and transaction list.
+
+Acceptance: sample PDF generated for user.
+VERIFIED: ...
+
+8.3 [PENDING] Custom reports:
+
+Saveable report queries (filters + groupBy), GET /reports/:id.
+
+Acceptance: saved report returns consistent results.
+VERIFIED: ...
+
+PHASE 9 — MULTI-ACCOUNT & MULTI-CURRENCY
+9.0 [PENDING] Accounts endpoints:
+
+CRUD for accounts; current balance calculation.
+
+Acceptance: create account with initial balance.
+VERIFIED: ...
+
+9.1 [PENDING] Currency & exchange rates:
+
+exchange_rates table, job to fetch rates from free provider daily (or local CSV in dev).
+
+Transaction creation computes local amount via rate snapshot.
+
+Acceptance: amountLocal correct on creation with sample rate.
+VERIFIED: ...
+
+9.2 [PENDING] Transfer transaction:
+
+POST /transactions/transfer creates two linked transaction records (from, to).
+
+Acceptance: transfer posts both sides and balances update.
+VERIFIED: ...
+
+9.3 [PENDING] Balance reconciliation:
+
+Endpoint to compute account balance from transactions and show discrepancies.
+
+Acceptance: sample discrepancy reported.
+VERIFIED: ...
+
+PHASE 10 — RECURRING & SCHEDULED TASKS
+10.0 [PENDING] RecurringRule model & endpoints:
+
+POST /recurring, GET /recurring, PATCH, DELETE.
+
+Worker creates scheduled transactions per recurrence.
+
+Acceptance: worker creates transaction per schedule in test.
+VERIFIED: ...
+
+10.1 [PENDING] Upcoming bills calendar:
+
+Dashboard calendar view with upcoming recurring payments.
+
+Acceptance: calendar data returns scheduled items.
+VERIFIED: ...
+
+10.2 [PENDING] Manage recurring edits:
+
+Change frequency or pause recurring; future instances adapt.
+
+Acceptance: edit affects subsequent schedules.
+VERIFIED: ...
+
+PHASE 11 — UPLOADS & OCR WORKER
+11.0 [PENDING] OCR worker skeleton:
+
+Worker picks Photo records and runs OCR via Tesseract (local) or provider if configured.
+
+Acceptance: OCR job logs parse output.
+VERIFIED: ...
+
+11.1 [PENDING] Extract merchant, total, date:
+
+Attempt to extract merchant name and amount via regex heuristics and date parsers; store into ocrData.
+
+Acceptance: sample receipt yields merchant & amount.
+VERIFIED: ...
+
+11.2 [PENDING] Suggestion UI:
+
+When creating transaction with receipt attached, prefill merchant/amount/date from OCR with "accept" button.
+
+Acceptance: frontend shows suggestions and apply on confirm.
+VERIFIED: ...
+
+11.3 [PENDING] OCR fallback & throttle:
+
+If OCR fails or rate-limited, worker retries with exponential backoff; maintain retry count and status on Photo record.
+
+Acceptance: retry logic exercised in test.
+VERIFIED: ...
+
+PHASE 12 — SEARCH, FILTERS & TAGGING
+12.0 [PENDING] Full-text search:
+
+GET /search?q=&type=transactions|merchants|categories using Postgres tsvector.
+
+Acceptance: search returns plausible results.
+VERIFIED: ...
+
+12.1 [PENDING] Tagging system:
+
+Add tags table and allow multiple tags per transaction for flexible filtering.
+
+Acceptance: filter by tag returns expected transactions.
+VERIFIED: ...
+
+12.2 [PENDING] Smart filters:
+
+Pre-defined filters: un-categorized, recurring, over-budget, receipts missing.
+
+Acceptance: filters applied on transactions list.
+VERIFIED: ...
+
+PHASE 13 — NOTIFICATIONS & REAL-TIME UX
+13.0 [PENDING] Socket.IO server integration:
+
+Real-time events: transaction_added (for household/shared accounts), budget_alert, ocr_done.
+
+Authentication via JWT on socket connection.
+
+Acceptance: connecting client receives demo event.
+VERIFIED: ...
+
+13.1 [PENDING] Notification endpoints:
+
+GET /notifications, PATCH /notifications/:id/read.
+
+Acceptance: notifications persisted and mark-as-read works.
+VERIFIED: ...
+
+13.2 [PENDING] Notification center UX:
+
+Dropdown in header with latest notifications & link to full page.
+
+Acceptance: frontend shows socket events in center.
+VERIFIED: ...
+
+PHASE 14 — EXPORTS, SHARING & PDF
+14.0 [PENDING] CSV export endpoint:
+
+GET /transactions/export?start=&end=&format=csv|xlsx streams file.
+
+Acceptance: sample CSV download contains expected rows.
+VERIFIED: ...
+
+14.1 [PENDING] PDF generation:
+
+Monthly statements via Puppeteer; include charts & transactions.
+
+Acceptance: sample monthly PDF created.
+VERIFIED: ...
+
+14.2 [PENDING] Shareable report links:
+
+Generate read-only tokenized URLs for reports (expiring), GET /share/:token.
+
+Acceptance: shared URL accessible with sample token.
+VERIFIED: ...
+
+PHASE 15 — DASHBOARD, HOME & FEED
+15.0 [PENDING] Landing dashboard:
+
+Summary cards: Total this month, Budget usage, Recent transactions, Upcoming bills, QuickActions (add txn, import).
+
+Acceptance: web page renders with sample data.
+VERIFIED: ...
+
+15.1 [PENDING] Recent transactions list:
+
+Infinite list with virtualization, item swipe actions (archive, favorite), quick edit modal.
+
+Acceptance: list renders and quick edit persists.
+VERIFIED: ...
+
+15.2 [PENDING] Quick add flow:
+
+Topbar quick-add small form with merchant, amount, category with keyboard shortcuts.
+
+Acceptance: quick add creates transaction and appears in recent list.
+VERIFIED: ...
+
+PHASE 16 — AUTH UI, ONBOARDING & SETTINGS
+16.0 [PENDING] Auth UI (web):
+
+Sign up & login pages with email/password, social OAuth buttons (mock).
+
+Password reset flow (mock email to console).
+
+Acceptance: register/login flows integrate with backend.
+VERIFIED: ...
+
+16.1 [PENDING] Onboarding wizard:
+
+After sign up, small wizard: default currency, import CSV, add first transaction or connect account.
+
+Acceptance: wizard completion persists preferences.
+VERIFIED: ...
+
+16.2 [PENDING] Settings:
+
+Profile, preferred currency, timezone, notification preferences, data export & delete.
+
+Acceptance: settings persisted.
+VERIFIED: ...
+
+PHASE 17 — CI/CD, DOCKER & DEPLOYMENT
+17.0 [PENDING] Dockerfiles:
+
+Multi-stage Dockerfiles for backend & web optimized for production.
+
+Acceptance: docker build for each succeeds.
+VERIFIED: ...
+
+17.1 [PENDING] GitHub Actions:
+
+ci.yml: on PR run install, lint, test.
+
+deploy.yml: on main run migrate, build, deploy to staging (Render/Vercel).
+
+Acceptance: workflow files in .github/workflows.
+VERIFIED: ...
+
+17.2 [PENDING] Infra manifests:
+
+render.yaml or terraform snippets to provision Postgres, Redis, S3 bucket or S3-compatible object store.
+
+Acceptance: manifest present and instructions documented.
+VERIFIED: ...
+
+17.3 [PENDING] DB migration strategy:
+
+Use prisma migrate deploy in CI; include pre-deploy backups step documented.
+
+Acceptance: migration command documented.
+VERIFIED: ...
+
+PHASE 18 — TESTS & QUALITY
+18.0 [PENDING] Unit tests:
+
+Jest config for backend & frontend; add sample tests for services and UI components.
+
+Acceptance: pnpm -w -r test runs and returns results.
+VERIFIED: ...
+
+18.1 [PENDING] Integration tests:
+
+Supertest for core flows: register, create txn, upload receipt (mock), OCR job (mock).
+
+Acceptance: integration suite passes.
+VERIFIED: ...
+
+18.2 [PENDING] E2E tests:
+
+Playwright test for user flow: sign up -> quick add -> attach receipt -> dashboard reflect change.
+
+Acceptance: Playwright test passes locally in headless mode.
+VERIFIED: ...
+
+18.3 [PENDING] Lint + Prettier:
+
+Enforce in CI and Husky pre-commit.
+
+Acceptance: codebase formatted and linted.
+VERIFIED: ...
+
+PHASE 19 — MONITORING, LOGGING & BACKUPS
+19.0 [PENDING] Sentry integration:
+
+Backend & web init with DSN placeholder; errors sent in staging.
+
+Acceptance: sample error appears in Sentry dev project (mock).
+VERIFIED: ...
+
+19.1 [PENDING] Structured logging:
+
+Use pino/winston with request IDs and context.
+
+Acceptance: logs contain request id & structured JSON.
+VERIFIED: ...
+
+19.2 [PENDING] Backup strategy:
+
+Document DB daily snapshot & retention; sample pg_dump script to S3.
+
+Acceptance: backup script exists and documented.
+VERIFIED: ...
+
+PHASE 20 — SECURITY & PRIVACY
+20.0 [PENDING] Security checklist implementation:
+
+Helmet, CSP headers, secure cookies, enforce HTTPS, rate limiter, input sanitization.
+
+Acceptance: security headers present in responses.
+VERIFIED: ...
+
+20.1 [PENDING] Data export & delete:
+
+GET /users/:id/export returns JSON of user data; DELETE /users/:id schedules data deletion and anonymization.
+
+Acceptance: export returns JSON for sample user; delete marks user for deletion.
+VERIFIED: ...
+
+20.2 [PENDING] Secrets & key rotation docs:
+
+Document storing secrets in GitHub Actions/GitHub Secrets/Render secrets and rotation steps.
+
+Acceptance: doc present.
+VERIFIED: ...
+
+PHASE 21 — DOCS & ONBOARDING MATERIAL
+21.0 [PENDING] README & Quickstart:
+
+How to run locally: pnpm install, make dev, pnpm --filter ./services/backend prisma migrate dev, node scripts/seed_sample.ts.
+
+Acceptance: instructions tested locally.
+VERIFIED: ...
+
+21.1 [PENDING] API docs:
+
+Auto-generate OpenAPI in backend and add Postman/Insomnia collection under /docs/collections.
+
+Acceptance: API docs available at /api/docs.
+VERIFIED: ...
+
+21.2 [PENDING] Product docs:
+
+Feature list, UX flows, acceptance criteria and "how to use 'Read blueprint_expenseapp'".
+
+Acceptance: docs written.
+VERIFIED: ...
+
+PHASE 22 — FINAL LAUNCH CHECKLIST
+22.0 [PENDING] Pre-release checklist:
+
+All tests passing, migrations run in staging, backups taken, monitoring configured.
+
+Acceptance: checklist documented and verified.
+VERIFIED: ...
+
+22.1 [PENDING] Release to staging:
+
+Deploy staging and run smoke tests.
+
+Acceptance: staging deploy succeeds.
+VERIFIED: ...
+
+22.2 [PENDING] Release to production:
+
+After staging acceptance, deploy to production with backup plan.
+
+Acceptance: production deploy succeeded.
+VERIFIED: ...
+
+IMPLEMENTATION NOTES AND GUIDELINES (DETAILED)
+Use TypeScript strict across repo. Add tsconfig.base.json with strict rules.
+
+Structure code for testability and DI (NestJS built-in). Keep controllers thin; logic in services.
+
+Use Prisma for DB access. Use transactions where multiple row updates must be atomic.
+
+Money fields: use Decimal type in DB and Decimal.js or Prisma Decimal in code. Avoid floating point.
+
+Sanitize all user inputs. Use sanitizer for notes (DOMPurify on frontend when rendering user notes).
+
+Visuals: prefer large card imagery, subtle gradients, rounded 16–24px cards, 1px hairline separators, 14–16px body text, 18–24px headings. Use Inter variable font.
+
+Microinteractions: use spring-based toggles and 120–240ms fades for small elements; longer transitions for page-level animations.
+
+Accessibility: semantic HTML, keyboard focus states, meaningful alt text for images, color contrast >= 4.5 where text is small.
+
+Performance: lazy-load large lists via virtualization (react-window); use pagination for API endpoints; cache expensive queries in Redis.
+
+Documentation: every module must include README and a short design note.
+
+START-UP EXECUTION (WHAT THE ASSISTANT SHOULD DO FIRST)
+Create the monorepo skeleton files listed above (PHASE 0 primitives).
+
+Commit initial scaffold with clear commit message: chore: init blueprint_expenseapp monorepo skeleton.
+
+Start backend & web dev servers locally (in docker-compose or via pnpm scripts) and verify /api/health and / landing page.
+
+Run node scripts/seed_sample.ts to populate sample data and verify sample transactions appear on dashboard.
+
+VERIFICATION NOTE TEMPLATE (for completed tasks)
+When marking a task [COMPLETED], add the following one-line note directly under the task:
+
+*VERIFIED: <description>; files: <path1>, <path2>; commands: "<cmd1>" -> output: <short result>; manual: <if any>*
+
+Example:
+*VERIFIED: Monorepo skeleton created; files: /pnpm-workspace.yaml, /infra/docker-compose.yml; commands: "pnpm -w -s install" -> success; manual: run "make dev" and verify containers start*
+
+MAINTENANCE & EXTENSION RULES
+New features added later must be appended as [PENDING] tasks to this blueprint and header X updated.
+
+If a task depends on a variable or secret not present, implement mock/fallback path and document how to plug the production key later.
+
+Keep acceptance criteria strict — failing tests or missing artifacts mean the task must be re-opened.
