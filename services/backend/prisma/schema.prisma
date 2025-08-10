@@ -1,0 +1,186 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Enums
+enum AccountType {
+  CASH
+  CHECKING
+  SAVINGS
+  CREDIT
+  INVESTMENT
+}
+
+enum CategoryType {
+  EXPENSE
+  INCOME
+}
+
+enum PeriodType {
+  MONTHLY
+  WEEKLY
+  YEARLY
+}
+
+// Models
+model User {
+  id           String   @id @default(cuid())
+  firstName    String
+  lastName     String
+  email        String   @unique
+  passwordHash String
+  avatarUrl    String?  @db.Text
+  locale       String?  @default("en-US")
+  currency     String?  @default("USD")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  accounts     Account[]
+  categories   Category[]
+  transactions Transaction[]
+  budgets      Budget[]
+  recurringRules RecurringRule[]
+  refreshTokens RefreshToken[]
+  notifications Notification[]
+  auditLogs    AuditLog[]
+  photos       Photo[]
+}
+
+model Account {
+  id        String      @id @default(cuid())
+  userId    String
+  name      String
+  type      AccountType
+  currency  String      @default("USD")
+  balance   Decimal     @db.Decimal(20, 6)
+
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+}
+
+model Category {
+  id        String       @id @default(cuid())
+  userId    String?
+  name      String
+  color     String?
+  type      CategoryType @default(EXPENSE)
+
+  user      User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  transactions Transaction[]
+  budgets    Budget[]
+}
+
+model Transaction {
+  id            String    @id @default(cuid())
+  userId        String
+  accountId     String
+  merchant      String
+  amount        Decimal   @db.Decimal(20, 6)
+  currency      String    @default("USD")
+  amountLocal   Decimal?  @db.Decimal(20, 6)
+  categoryId    String?
+  date          DateTime
+  notes         String?   @db.Text
+  tags          Json?
+  receiptPhotos Json?
+  isRecurring   Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account  Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([userId, date])
+  @@index([categoryId])
+}
+
+model Budget {
+  id           String      @id @default(cuid())
+  userId       String
+  categoryId   String?
+  limitAmount  Decimal     @db.Decimal(20, 6)
+  periodType   PeriodType  @default(MONTHLY)
+  startDate    DateTime
+  alerts       Json?
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+}
+
+model RecurringRule {
+  id           String   @id @default(cuid())
+  userId       String
+  merchant     String
+  amount       Decimal  @db.Decimal(20, 6)
+  currency     String   @default("USD")
+  cron         String
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  user     User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model RefreshToken {
+  id         String   @id @default(cuid())
+  userId     String
+  tokenHash  String   @db.Text
+  createdAt  DateTime @default(now())
+  revokedAt  DateTime?
+
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String
+  payload   Json
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  action    String
+  meta      Json?
+  createdAt DateTime @default(now())
+
+  user   User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+model ExchangeRate {
+  id        String   @id @default(cuid())
+  base      String
+  quote     String
+  rate      Decimal  @db.Decimal(20, 8)
+  asOfDate  DateTime
+
+  @@unique([base, quote, asOfDate])
+}
+
+model Photo {
+  id          String   @id @default(cuid())
+  userId      String?
+  ownerType   String
+  ownerId     String
+  key         String   @unique
+  thumbKey    String?
+  previewKey  String?
+  status      String   @default("pending")
+  retryCount  Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  user   User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+}

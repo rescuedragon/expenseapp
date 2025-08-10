@@ -19,7 +19,7 @@ web-dev:
 	@echo "TODO: implement web dev script"
 
 seed:
-	@node scripts/seed_sample.ts || true
+	@pnpm -w -s dlx tsx scripts/seed_sample.ts || true
 
 test:
 	@pnpm -w -s run test || true
